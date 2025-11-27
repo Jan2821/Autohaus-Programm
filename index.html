@@ -1,0 +1,452 @@
+﻿<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Autohaus Manager Pro (Final)</title>
+<style>
+/* --- DESIGN & OPTIK --- */
+:root {
+--bg-color: #f4f7f6;
+--panel-color: #ffffff;
+--primary: #2c3e50; /* Dunkelblau */
+--accent: #e67e22; /* Orange */
+--border: 1px solid #dcdcdc;
+}
+
+body {
+font-family: 'Segoe UI', Arial, sans-serif;
+background-color: var(--bg-color);
+color: #333;
+margin: 0;
+padding: 20px;
+display: flex;
+justify-content: center;
+}
+
+/* Das Hauptfenster */
+.app-container {
+width: 1100px;
+max-width: 100%;
+background-color: var(--panel-color);
+box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+border-radius: 8px;
+overflow: hidden;
+border: 1px solid #ccc;
+}
+
+/* Kopfzeile */
+.header {
+background-color: var(--primary);
+color: white;
+padding: 15px 20px;
+display: flex;
+justify-content: space-between;
+align-items: center;
+}
+
+.header h1 { margin: 0; font-size: 1.5em; }
+.header span { font-size: 0.9em; opacity: 0.8; }
+
+/* Navigation (Reiter) */
+.nav-tabs {
+display: flex;
+background-color: #ecf0f1;
+border-bottom: 2px solid var(--primary);
+}
+
+.nav-btn {
+padding: 15px 25px;
+border: none;
+background: none;
+cursor: pointer;
+font-size: 1em;
+font-weight: 600;
+color: #555;
+transition: all 0.2s;
+border-right: 1px solid #ddd;
+}
+
+.nav-btn:hover { background-color: #e0e0e0; }
+
+.nav-btn.active {
+background-color: var(--panel-color);
+color: var(--primary);
+border-top: 4px solid var(--accent);
+border-bottom: 1px solid transparent; /* Verbindet mit Inhalt */
+margin-bottom: -2px; /* Trick für Optik */
+}
+
+/* Inhalt der Reiter */
+.tab-content {
+padding: 30px;
+display: none; /* Standardmäßig versteckt */
+}
+
+.tab-content.active {
+display: block; /* Nur der aktive ist sichtbar */
+animation: fadeIn 0.3s;
+}
+
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+/* Formular Design */
+.form-grid {
+display: grid;
+grid-template-columns: 1fr 1fr;
+gap: 30px;
+margin-bottom: 20px;
+}
+
+.section-box {
+background-color: #fcfcfc;
+border: 1px solid #eee;
+padding: 15px;
+border-radius: 4px;
+}
+
+h3 {
+margin-top: 0;
+border-bottom: 2px solid var(--accent);
+display: inline-block;
+padding-bottom: 5px;
+color: var(--primary);
+}
+
+label {
+display: block;
+margin-top: 10px;
+font-weight: bold;
+font-size: 0.9em;
+color: #666;
+}
+
+input, select, textarea {
+width: 100%;
+padding: 8px;
+margin-top: 5px;
+border: 1px solid #ccc;
+border-radius: 4px;
+box-sizing: border-box; /* Wichtig damit Padding nicht Breite sprengt */
+font-family: inherit;
+}
+
+textarea { resize: vertical; min-height: 100px; }
+
+/* Tabelle für Inventar */
+table {
+width: 100%;
+border-collapse: collapse;
+margin-top: 10px;
+}
+th, td {
+border: 1px solid #ddd;
+padding: 10px;
+text-align: left;
+}
+th { background-color: var(--primary); color: white; }
+tr:nth-child(even) { background-color: #f9f9f9; }
+
+/* Buttons */
+.btn-row {
+margin-top: 20px;
+text-align: right;
+border-top: 1px solid #eee;
+padding-top: 20px;
+}
+
+.btn {
+padding: 10px 20px;
+cursor: pointer;
+border: none;
+border-radius: 4px;
+font-weight: bold;
+font-size: 1em;
+}
+
+.btn-save { background-color: var(--primary); color: white; margin-right: 10px; }
+.btn-print { background-color: var(--accent); color: white; }
+.btn:hover { opacity: 0.9; }
+
+/* --- DRUCK-LOGIK (DER WICHTIGE TEIL) --- */
+
+/* Dieser Container ist normalerweise unsichtbar */
+#print-overlay {
+display: none;
+}
+
+@media print {
+/* 1. Verstecke ALLES auf der normalen Seite */
+body * {
+visibility: hidden;
+height: 0;
+overflow: hidden;
+}
+
+/* 2. Mache den Druck-Overlay sichtbar */
+#print-overlay, #print-overlay * {
+visibility: visible;
+height: auto;
+overflow: visible;
+}
+
+/* 3. Positioniere das Overlay absolut über alles drüber */
+#print-overlay {
+display: block !important;
+position: absolute;
+left: 0;
+top: 0;
+width: 100%;
+background: white;
+padding: 20px;
+}
+
+/* Verstecke die Buttons im Ausdruck */
+.btn-row, button {
+display: none !important;
+}
+
+/* Mache Inputs hübscher für Papier (keine grauen Ränder, nur Unterstriche) */
+input, textarea, select {
+border: none !important;
+border-bottom: 1px solid #000 !important;
+background: transparent !important;
+resize: none;
+}
+}
+</style>
+</head>
+<body>
+
+<div class="app-container">
+<div class="header">
+<h1>🚗 Autohaus Management V3</h1>
+<span>Angemeldet: Verkaufsleiter</span>
+</div>
+
+<div class="nav-tabs">
+<button class="nav-btn active" onclick="showTab('tab-kunden')">👥 Kunden & Fahrzeuge</button>
+<button class="nav-btn" onclick="showTab('tab-bestand')">📋 Inventar</button>
+<button class="nav-btn" onclick="showTab('tab-vertrag')">✍️ Kaufvertrag</button>
+<button class="nav-btn" onclick="showTab('tab-rechnung')">💶 Rechnung</button>
+</div>
+
+<div id="tab-kunden" class="tab-content active">
+<h2>Kunden- & Fahrzeugerfassung</h2>
+<div class="form-grid">
+<div class="section-box">
+<h3>Kundendaten</h3>
+<label>Kundennummer</label>
+<input type="text" value="KD-2023-889">
+<label>Vorname, Nachname</label>
+<input type="text" placeholder="Max Mustermann">
+<label>Straße, Hausnummer</label>
+<input type="text" placeholder="Musterstraße 1">
+<label>PLZ, Ort</label>
+<input type="text" placeholder="12345 Musterstadt">
+</div>
+<div class="section-box">
+<h3>Fahrzeugdaten</h3>
+<label>Fahrgestellnummer (FIN)</label>
+<input type="text" value="WVWZZZ...">
+<label>Marke & Modell</label>
+<input type="text" placeholder="VW Golf 8">
+<label>Kennzeichen</label>
+<input type="text" placeholder="M-XY 123">
+<label>Kilometerstand</label>
+<input type="number" placeholder="50000">
+</div>
+</div>
+<div class="btn-row">
+<button class="btn btn-save" onclick="alert('Gespeichert!')">💾 Speichern</button>
+<button class="btn btn-print" onclick="printCurrentTab('tab-kunden')">🖨️ Datenblatt Drucken</button>
+</div>
+</div>
+
+<div id="tab-bestand" class="tab-content">
+<h2>Fahrzeugbestand</h2>
+<div class="section-box">
+<h3>Suchfilter</h3>
+<input type="text" placeholder="Suche nach Modell oder FIN...">
+</div>
+<br>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Fahrzeug</th>
+<th>Farbe</th>
+<th>Preis (€)</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>101</td>
+<td>Audi A4 Avant</td>
+<td>Schwarz</td>
+<td>24.500,-</td>
+<td>Verfügbar</td>
+</tr>
+<tr>
+<td>102</td>
+<td>BMW 320i</td>
+<td>Weiß</td>
+<td>31.000,-</td>
+<td>Reserviert</td>
+</tr>
+<tr>
+<td>103</td>
+<td>VW Polo</td>
+<td>Rot</td>
+<td>12.900,-</td>
+<td>Verkauft</td>
+</tr>
+</tbody>
+</table>
+<div class="btn-row">
+<button class="btn btn-print" onclick="printCurrentTab('tab-bestand')">🖨️ Liste Drucken</button>
+</div>
+</div>
+
+<div id="tab-vertrag" class="tab-content">
+<h2>Verbindliche Bestellung / Kaufvertrag</h2>
+<div class="form-grid">
+<div class="section-box">
+<h3>Käufer</h3>
+<label>Name</label>
+<input type="text">
+<label>Anschrift</label>
+<textarea rows="3"></textarea>
+</div>
+<div class="section-box">
+<h3>Fahrzeug</h3>
+<label>Modell</label>
+<input type="text">
+<label>FIN</label>
+<input type="text">
+<label>Kaufpreis (Brutto)</label>
+<input type="text" value="0,00 €" style="font-weight:bold; font-size: 1.2em;">
+</div>
+</div>
+<div class="section-box">
+<h3>Vereinbarungen</h3>
+<label>Zusatzausstattung / Bemerkungen</label>
+<textarea>Winterreifen inklusive. HU/AU neu.</textarea>
+<label>Liefertermin</label>
+<input type="date">
+</div>
+<div class="btn-row">
+<button class="btn btn-print" onclick="printCurrentTab('tab-vertrag')">🖨️ Vertrag Drucken</button>
+</div>
+</div>
+
+<div id="tab-rechnung" class="tab-content">
+<h2>Werkstatt- / Verkaufsrechnung</h2>
+<div class="form-grid">
+<div class="section-box">
+<label>Rechnungs-Nr.</label>
+<input type="text" value="RE-2025-001">
+<label>Datum</label>
+<input type="date">
+</div>
+<div class="section-box">
+<label>Kunde</label>
+<input type="text" placeholder="Kundenname...">
+</div>
+</div>
+<div class="section-box">
+<h3>Positionen</h3>
+<textarea style="font-family: monospace;" placeholder="1x Ölwechsel ...... 120,00&#10;1x Filter ......... 15,00"></textarea>
+</div>
+<div class="form-grid">
+<div></div> <div class="section-box">
+<label>Netto Summe</label>
+<input type="text">
+<label>MwSt (19%)</label>
+<input type="text">
+<label style="font-size:1.2em; color:var(--accent);">Gesamtsumme</label>
+<input type="text" style="font-weight:bold;">
+</div>
+</div>
+<div class="btn-row">
+<button class="btn btn-print" onclick="printCurrentTab('tab-rechnung')">🖨️ Rechnung Drucken</button>
+</div>
+</div>
+</div>
+
+<div id="print-overlay"></div>
+
+<script>
+// Funktion zum Wechseln der Reiter
+function showTab(tabId) {
+// Alle Inhalte verstecken
+const contents = document.querySelectorAll('.tab-content');
+contents.forEach(div => div.classList.remove('active'));
+
+// Alle Buttons zurücksetzen
+const btns = document.querySelectorAll('.nav-btn');
+btns.forEach(btn => btn.classList.remove('active'));
+
+// Gewünschten Tab anzeigen
+document.getElementById(tabId).classList.add('active');
+
+// Den Button finden, der geklickt wurde (etwas vereinfacht über den Text oder onclick logik)
+// Hier simpler: Wir setzen die Klasse beim Klick im HTML nicht, sondern hier:
+// Da wir 'onclick' inline nutzen, loopen wir kurz durch die Buttons, um den passenden zu finden,
+// aber für dieses einfache Skript reicht es, wenn der Content wechselt.
+// Um den Button "Active" zu machen, bräuchte man "event.target".
+// Wir machen es einfachheitshalber so:
+const clickedBtn = Array.from(document.querySelectorAll('.nav-btn')).find(b => b.getAttribute('onclick').includes(tabId));
+if(clickedBtn) clickedBtn.classList.add('active');
+}
+
+// Die SPEZIAL-DRUCK-FUNKTION
+function printCurrentTab(tabId) {
+const tab = document.getElementById(tabId);
+const overlay = document.getElementById('print-overlay');
+
+// 1. WICHTIG: Wir müssen die Werte (das was Sie getippt haben) manuell kopieren!
+// HTML 'innerHTML' kopiert oft nur den leeren Zustand, nicht das Getippte.
+
+// Wir klonen den Knoten
+const clone = tab.cloneNode(true);
+
+// Jetzt übertragen wir die Werte von den Original-Inputs auf die Klon-Inputs
+const originalInputs = tab.querySelectorAll('input, textarea, select');
+const clonedInputs = clone.querySelectorAll('input, textarea, select');
+
+for (let i = 0; i < originalInputs.length; i++) {
+// Bei Textfeldern den Wert übertragen
+clonedInputs[i].value = originalInputs[i].value;
+
+// Bei Checkboxen/Radios den Status übertragen
+clonedInputs[i].checked = originalInputs[i].checked;
+
+// Bei Textareas den Inhalt als Text setzen (für den Druck sicherer)
+if (originalInputs[i].tagName === 'TEXTAREA') {
+clonedInputs[i].innerHTML = originalInputs[i].value;
+}
+}
+
+// 2. Den Klon in den Druck-Overlay stecken
+overlay.innerHTML = ''; // Leer machen
+// Ein Titelbild oder Logo für den Druck hinzufügen (Optional)
+overlay.innerHTML = '<h2>Autohaus - Dokumentenausdruck</h2><hr><br>';
+overlay.appendChild(clone);
+
+// 3. Drucken auslösen (mit kleiner Pause, damit der Browser rendern kann)
+setTimeout(() => {
+window.print();
+}, 200);
+}
+
+// Start-Setup: Setze Datum auf heute
+document.querySelectorAll('input[type="date"]').forEach(el => {
+el.valueAsDate = new Date();
+});
+
+</script>
+
+</body>
+</html>
